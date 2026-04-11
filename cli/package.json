@@ -1,0 +1,28 @@
+{
+  "name": "last-library",
+  "version": "0.1.0",
+  "description": "Build tool for The Last Library — an offline-first archive of human knowledge",
+  "bin": {
+    "last-library": "./bin/last-library.js"
+  },
+  "scripts": {
+    "build": "node bin/last-library.js build",
+    "lint": "node src/lint.js"
+  },
+  "keywords": [
+    "knowledge",
+    "archive",
+    "offline",
+    "survival",
+    "education",
+    "static-site"
+  ],
+  "type": "module",
+  "license": "CC-BY-SA-4.0",
+  "dependencies": {
+    "marked": "^15.0.0",
+    "gray-matter": "^4.0.3",
+    "commander": "^13.0.0",
+    "chalk": "^5.4.0"
+  }
+}
