@@ -22,15 +22,20 @@ Targets, not completed functionality. Do not advertise an emergency-ready editio
 - [x] Preserve no-script static browsing; use only bundled local assets for enhancements.
 - [x] Add 12-department taxonomy and 6-level progression; retain inherited source paths.
 - [ ] Provide legacy HTML route compatibility if needed.
-- [ ] Create 25 source-backed draft guides; track reviewer, source evidence, last review, and revision separately.
+- [x] Reach 25 catalog records with source references; track reviewer, source evidence, last review, and revision separately.
 - [x] Withhold all six inherited safety-sensitive draft bodies in development output; quarantine the plant-identification draft.
 - [ ] Complete qualified review of inherited guides before any field edition.
 - [x] Add five scoped arithmetic calculators with units, assumptions and validation.
 - [ ] Validate any future safety-critical calculations with subject experts.
-- [ ] Build a downloadable offline package; verify from a clean offline browser.
+- [x] Build a downloadable offline package; verify from a clean offline browser.
 - [ ] Verify readable print layouts and accessible diagrams.
 
-## Alpha 0.2 — Expand content and diagrams
+## Alpha 0.2 — Expand content and learning paths
+
+- [x] Add 19 original drafts across the departments (26 total, 16 readable).
+- [x] Replace risky inherited plant and water guidance with conservative source-backed revisions; retain withheld status.
+- [x] Add four interconnected learning paths and prerequisite links.
+- [ ] Add a reviewed-only emergency index when approved content exists.
 
 - [ ] Grow toward 100 guides.
 - [ ] Create illustrated learning paths and verified references.

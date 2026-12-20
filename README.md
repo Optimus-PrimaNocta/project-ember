@@ -4,11 +4,11 @@
 
 Project Ember (working title) is an offline-first knowledge library. Its goal is to help people learn essential skills, understand the science behind them, and access reliable references when connectivity and infrastructure are limited.
 
-## Status: Alpha 0.1 development preview
+## Status: Alpha 0.2 development preview
 
-The static reader now includes a 12-department catalog, six capability levels, local search and filters, five planning calculators and a printable guide reader. It includes seven catalog records, of which one low-risk draft is readable for editorial demonstration. The six inherited safety-sensitive guides remain unreviewed and their instructions are withheld. No guide has been approved for release. Do not use this edition as an emergency reference.
+The static reader now includes a 12-department catalog, six capability levels, local search and filters, five planning calculators and a printable guide reader. It includes 26 catalog records, of which 16 low-risk drafts are readable for editorial demonstration. Ten safety-sensitive drafts remain withheld, including all six inherited guides. Four learning paths connect entries across departments. No guide has been approved for release. Do not use this edition as an emergency reference.
 
-See the [baseline audit](docs/BASELINE_AUDIT.md), [Alpha implementation notes](docs/ALPHA_0_1.md) and [roadmap](ROADMAP.md).
+See the [baseline audit](docs/BASELINE_AUDIT.md), [Alpha 0.2 content notes](docs/ALPHA_0_2.md) and [roadmap](ROADMAP.md).
 
 ## Design principles
 
@@ -56,7 +56,7 @@ Use a new output directory or a previous Project Ember build folder. Only Englis
 - `docs/` — architecture, audit and future standards.
 - `dist/` — generated site (not committed).
 
-The portable HTML reader is built from the catalog and local CSS/JS under `cli/assets/`; the original templates remain as upstream historical source and are not used by this reader. Future work includes reviewed content, illustrated learning paths, region-specific references and release packaging.
+The portable HTML reader is built from the catalog and local CSS/JS under `cli/assets/`; the original templates remain as upstream historical source and are not used by this reader. Future work includes qualified reviews, technical illustrations, region-specific references and release packaging.
 
 ## Attribution and license
 

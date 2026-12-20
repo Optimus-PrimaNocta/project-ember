@@ -9,7 +9,7 @@ const program = new Command();
 program
   .name('last-library')
   .description('Build tool for Project Ember')
-  .version('0.1.0-alpha.1');
+  .version('0.2.0-alpha.1');
 
 program
   .command('build')
