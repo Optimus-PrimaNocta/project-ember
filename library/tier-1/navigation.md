@@ -5,6 +5,8 @@ category: survival/navigation
 difficulty: intermediate
 requires: []
 time_to_learn: 2 hours
+status: draft
+risk: high
 reviewed_by: []
 sources:
   - "US Army Map Reading and Land Navigation FM 3-25.26"

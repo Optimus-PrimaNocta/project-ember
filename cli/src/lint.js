@@ -8,7 +8,7 @@ const REQUIRED_SECTIONS = ['## Overview', '## What You Need', '## Step by Step',
 const MAX_SENTENCE_WORDS = 30;
 
 export async function lint(dir) {
-  console.log(chalk.bold('\n  The Last Library — Linter\n'));
+  console.log(chalk.bold('\n  Project Ember — Linter\n'));
 
   const libraryDir = path.resolve(dir);
   let totalErrors = 0;
@@ -91,5 +91,6 @@ export async function lint(dir) {
     console.log(chalk.red(`  ${totalErrors} errors`) + chalk.dim(', ') + chalk.yellow(`${totalWarnings} warnings\n`));
   }
 
-  process.exit(totalErrors > 0 ? 1 : 0);
+  if (filesChecked === 0) { console.error('No entries checked'); process.exitCode = 1; return; }
+  process.exitCode = totalErrors > 0 ? 1 : 0;
 }

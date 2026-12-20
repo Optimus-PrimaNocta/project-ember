@@ -5,6 +5,8 @@ category: survival/shelter
 difficulty: beginner
 requires: []
 time_to_learn: 1 hour
+status: draft
+risk: high
 reviewed_by: []
 sources:
   - "US Army Survival Manual FM 21-76"

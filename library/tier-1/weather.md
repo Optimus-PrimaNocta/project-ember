@@ -5,6 +5,8 @@ category: survival/weather
 difficulty: beginner
 requires: []
 time_to_learn: 45 minutes
+status: draft
+risk: high
 reviewed_by: []
 sources:
   - "National Weather Service - Sky Watching Guide"

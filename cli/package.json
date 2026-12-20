@@ -1,13 +1,14 @@
 {
   "name": "last-library",
   "version": "0.1.0",
-  "description": "Build tool for The Last Library — an offline-first archive of human knowledge",
+  "description": "Offline knowledge library build tool for Project Ember",
   "bin": {
     "last-library": "./bin/last-library.js"
   },
   "scripts": {
-    "build": "node bin/last-library.js build",
-    "lint": "node src/lint.js"
+    "build": "node bin/last-library.js build --output ../dist",
+    "lint": "node bin/last-library.js lint --dir ../library",
+    "test": "node --test test/*.test.js"
   },
   "keywords": [
     "knowledge",

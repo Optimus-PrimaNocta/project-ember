@@ -5,6 +5,8 @@ category: survival/food
 difficulty: intermediate
 requires: []
 time_to_learn: 3 hours
+status: quarantined
+risk: critical
 reviewed_by: []
 sources:
   - "US Army Survival Manual FM 21-76"

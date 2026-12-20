@@ -1,312 +1,80 @@
-import fs from 'fs/promises';
-import path from 'path';
-import { marked } from 'marked';
-import matter from 'gray-matter';
-import chalk from 'chalk';
-
-const ROOT = path.resolve(import.meta.dirname, '..', '..');
-
-export async function build({ output, tiers, format, lang, minimal }) {
-  console.log(chalk.bold('\n  The Last Library — Builder\n'));
-  console.log(chalk.dim(`  Tiers:    ${tiers.join(', ')}`));
-  console.log(chalk.dim(`  Format:   ${format}`));
-  console.log(chalk.dim(`  Language: ${lang}`));
-  console.log(chalk.dim(`  Output:   ${output}\n`));
-
-  const outputDir = path.resolve(output);
-  await fs.mkdir(outputDir, { recursive: true });
-
-  // Load templates
-  const baseTemplate = await fs.readFile(path.join(ROOT, 'templates', 'base.html'), 'utf-8');
-  const entryTemplate = await fs.readFile(path.join(ROOT, 'templates', 'entry.html'), 'utf-8');
-  const indexTemplate = await fs.readFile(path.join(ROOT, 'templates', 'index.html'), 'utf-8');
-  const tierTemplate = await fs.readFile(path.join(ROOT, 'templates', 'tier.html'), 'utf-8');
-
-  const allEntries = [];
-
-  // Process each tier
-  for (const tier of tiers) {
-    const tierDir = lang === 'en'
-      ? path.join(ROOT, 'library', `tier-${tier}`)
-      : path.join(ROOT, 'translations', lang, `tier-${tier}`);
-
-    let files;
-    try {
-      files = await fs.readdir(tierDir);
-      files = files.filter(f => f.endsWith('.md'));
-    } catch {
-      console.log(chalk.yellow(`  ⚠ Tier ${tier}: no entries found, skipping`));
-      continue;
-    }
-
-    const tierOutputDir = path.join(outputDir, `tier-${tier}`);
-    await fs.mkdir(tierOutputDir, { recursive: true });
-
-    const tierEntries = [];
-
-    for (const file of files) {
-      const raw = await fs.readFile(path.join(tierDir, file), 'utf-8');
-      const { data: frontmatter, content } = matter(raw);
-      const html = marked(content);
-      const slug = file.replace('.md', '');
-
-      const entry = {
-        ...frontmatter,
-        slug,
-        tier,
-        html,
-      };
-
-      tierEntries.push(entry);
-
-      // Render entry page
-      const entryHtml = renderTemplate(entryTemplate, {
-        title: frontmatter.title,
-        tier,
-        difficulty: frontmatter.difficulty || 'beginner',
-        time: frontmatter.time_to_learn || '',
-        content: html,
-        category: frontmatter.category || '',
-      });
-
-      const page = renderTemplate(baseTemplate, {
-        title: `${frontmatter.title} — The Last Library`,
-        content: entryHtml,
-        root: '..',
-      });
-
-      await fs.writeFile(path.join(tierOutputDir, `${slug}.html`), page);
-      console.log(chalk.green(`  ✓ Tier ${tier}: ${frontmatter.title}`));
-    }
-
-    allEntries.push({ tier, entries: tierEntries });
-
-    // Render tier index page
-    const tierIndexHtml = renderTemplate(tierTemplate, {
-      tier,
-      tierName: getTierName(tier),
-      entries: tierEntries.map(e =>
-        `<li><a href="tier-${tier}/${e.slug}.html">${e.title}</a><span class="meta">${e.difficulty} · ${e.time_to_learn || ''}</span></li>`
-      ).join('\n'),
-    });
-
-    const tierPage = renderTemplate(baseTemplate, {
-      title: `Tier ${tier}: ${getTierName(tier)} — The Last Library`,
-      content: tierIndexHtml,
-      root: '.',
-    });
-
-    await fs.writeFile(path.join(outputDir, `tier-${tier}.html`), tierPage);
-  }
-
-  // Render main index
-  const indexHtml = renderTemplate(indexTemplate, {
-    tiers: allEntries.map(({ tier, entries }) =>
-      `<div class="tier-block">
-        <h2><a href="tier-${tier}.html">Tier ${tier}: ${getTierName(tier)}</a></h2>
-        <p class="tier-desc">${getTierDesc(tier)}</p>
-        <p class="tier-count">${entries.length} entries</p>
-      </div>`
-    ).join('\n'),
-    totalEntries: allEntries.reduce((sum, t) => sum + t.entries.length, 0),
-  });
-
-  const mainPage = renderTemplate(baseTemplate, {
-    title: 'The Last Library',
-    content: indexHtml,
-    root: '.',
-  });
-
-  await fs.writeFile(path.join(outputDir, 'index.html'), mainPage);
-
-  // Copy styles
-  const styles = generateStyles();
-  await fs.writeFile(path.join(outputDir, 'style.css'), styles);
-
-  const entryCount = allEntries.reduce((sum, t) => sum + t.entries.length, 0);
-  console.log(chalk.bold.green(`\n  ✓ Built ${entryCount} entries to ${output}\n`));
-  console.log(chalk.dim(`  Open ${path.join(output, 'index.html')} in any browser.\n`));
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Marked } from 'marked';
+import { readCatalog, departments, levels, canRead, visibleEntries } from './catalog.js';
+const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const ASSETS=path.join(ROOT,'cli/assets');
+const MARKER='.project-ember-output';
+export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const marked=new Marked({renderer:{
+  html(token){return esc(token.text)},
+  link(token){const label=this.parser.parseInline(token.tokens); return /^https?:\/\//i.test(token.href)? '<a href="'+esc(token.href)+'" rel="noopener noreferrer">'+label+'</a>':label},
+  image(token){return '<span>'+esc(token.text)+'</span>'}
+}});
+const statusText=e=>e.status==='approved'?'Reviewed':e.status==='quarantined'?'Withheld':'Review pending';
+const statusClass=e=>e.status==='approved'?'approved':e.status==='quarantined'?'withheld':'pending';
+const label=e=>'<span class="status '+statusClass(e)+'">'+statusText(e)+'</span>';
+const rootPath=depth=>depth?'../':'./';
+function frame({title,section,body,depth=0,mode}){
+  const r=rootPath(depth);
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark light"><title>'+esc(title)+' | Project Ember</title><link rel="stylesheet" href="'+r+'assets/ember.css"><script defer src="'+r+'assets/ember.js"></script></head><body><a class="skip" href="#main">Skip to content</a><header class="top"><div class="top-inner"><a class="brand" href="'+r+'index.html"><span class="mark" aria-hidden="true">✦</span><span>PROJECT <strong>EMBER</strong><small>OFFLINE KNOWLEDGE LIBRARY</small></span></a><nav aria-label="Primary"><a '+(section==='library'?'aria-current="page" ':'')+'href="'+r+'index.html">Library</a><a '+(section==='tools'?'aria-current="page" ':'')+'href="'+r+'tools.html">Calculators</a><a '+(section==='help'?'aria-current="page" ':'')+'href="'+r+'about.html">About</a></nav><span class="edition"><span class="dot"></span>'+ (mode==='release'?'RELEASE BUILD':'DEVELOPMENT ALPHA')+'</span></div></header><main id="main" class="wrap">'+body+'</main><footer class="footer"><div><b>Project Ember</b> <span>· Alpha 0.1</span></div><p>Adapted from <a href="https://github.com/decaylab/the-last-library">The Last Library</a> · <a href="'+r+'LICENSE.txt">CC BY-SA 4.0</a></p></footer></body></html>';
 }
-
-function renderTemplate(template, vars) {
-  let result = template;
-  for (const [key, value] of Object.entries(vars)) {
-    result = result.replaceAll(`{{${key}}}`, value);
-  }
-  return result;
+function card(e,mode){
+  const body=canRead(e,mode)?e.content:'';
+  return '<article class="card" data-entry data-dept="'+esc(e.department)+'" data-level="'+e.level+'" data-status="'+e.status+'" data-search="'+esc([e.title,e.department,e.difficulty,e.summary??'',body].join(' '))+'"><div class="card-top"><span class="dept">'+esc(e.department)+'</span>'+label(e)+'</div><h3><a href="'+esc(e.href)+'">'+esc(e.title)+'</a></h3><p>'+esc(e.summary??(canRead(e,mode)?'Read the guide and its source references.':'Inherited guide — instructions withheld pending review.'))+'</p><div class="card-bottom"><span>'+esc(levels[e.level-1])+' · '+esc(e.difficulty)+'</span><span>'+esc(e.time_to_learn)+'</span></div></article>';
 }
-
-function getTierName(tier) {
-  const names = {
-    1: 'Immediate Survival',
-    2: 'Sustained Living',
-    3: 'Rebuilding',
-    4: 'Civilization',
-    5: 'Legacy',
-  };
-  return names[tier] || `Tier ${tier}`;
+function catalogPage(entries,mode){
+  const approved=entries.filter(e=>e.status==='approved').length;
+  const cards=entries.map(e=>card(e,mode)).join('');
+  const depts=departments.map(d=>'<option value="'+esc(d)+'">'+esc(d)+' ('+entries.filter(e=>e.department===d).length+')</option>').join('');
+  return frame({title:'Library',section:'library',mode,body:
+  '<section class="hero"><div class="hero-copy"><p class="eyebrow">FIELD REFERENCE / KNOWLEDGE BASE</p><h1>Knowledge worth<br><em>preserving.</em></h1><p class="lead">Practical skills for preparedness, self-reliance and rebuilding. Built to work without an internet connection.</p><a href="#catalog" class="primary">Explore the library <span aria-hidden="true">↓</span></a></div><div class="hero-aside"><div class="orb" aria-hidden="true"><span>✦</span></div><div class="stats"><div><strong>'+entries.length+'</strong><span>Catalog entries</span></div><div><strong>'+approved+'</strong><span>Reviewed guides</span></div><div><strong>12</strong><span>Departments</span></div></div></div></section>'+
+  (mode==='development'?'<aside class="notice"><strong>Development library</strong><span>Safety-sensitive drafts are listed for editorial planning, but their instructions are withheld. This is not an emergency-ready edition.</span></aside>':'<aside class="notice"><strong>Reviewed-only edition</strong><span>Unapproved entries are excluded. No content should be treated as a substitute for qualified advice.</span></aside>')+
+  '<section id="catalog" class="catalog"><div class="section-title"><div><p class="eyebrow">BROWSE BY SUBJECT</p><h2>Library catalog</h2></div><span id="count" aria-live="polite">'+entries.length+' entries</span></div><div class="filters" data-enhanced hidden><label class="search"><span>Search the library</span><input id="search" type="search" placeholder="Search titles, topics and available text" autocomplete="off"></label><label>Department<select id="department"><option value="">All departments</option>'+depts+'</select></label><label>Level<select id="level"><option value="">All levels</option>'+levels.map((l,i)=>'<option value="'+(i+1)+'">'+(i+1)+' · '+l+'</option>').join('')+'</select></label><label>Review status<select id="review"><option value="">All statuses</option><option value="approved">Reviewed</option><option value="draft">Review pending</option><option value="quarantined">Withheld</option></select></label></div><noscript><p>Browse all entries below. Search and filters require the bundled local script.</p></noscript><div id="cards" class="cards">'+cards+'</div><p id="empty" class="empty" '+(entries.length?'hidden':'')+'>No matching guides. '+(mode==='release'?'No approved guides are available yet.':'Try another search or clear the filters.')+'</p></section>'+
+  '<section class="callout"><div><h2>Practical calculators</h2><p>Run simple planning estimates locally, without an account or internet.</p></div><a class="secondary" href="tools.html">Open calculators →</a></section>'});
 }
-
-function getTierDesc(tier) {
-  const descs = {
-    1: 'Stay alive for the next 72 hours.',
-    2: 'Survive indefinitely — food, water, shelter, health.',
-    3: 'Restart infrastructure — engineering, energy, manufacturing.',
-    4: 'Restore society — governance, education, science, medicine.',
-    5: 'Preserve what makes us human — art, philosophy, history.',
-  };
-  return descs[tier] || '';
+function articlePage(e,mode){
+ const readable=canRead(e,mode);
+ const references=e.sources.map(s=>'<li>'+(/^https?:\/\//i.test(s)?'<a href="'+esc(s)+'">'+esc(s)+'</a>':esc(s))+'</li>').join('');
+ const related=e.requires.map(id=>'<li>'+esc(id)+'</li>').join('');
+ return frame({title:e.title,section:'library',depth:1,mode,body:'<a class="back" href="../index.html#catalog">← Back to library</a><article class="article"><div class="card-top"><span class="dept">'+esc(e.department)+'</span>'+label(e)+'</div><h1>'+esc(e.title)+'</h1><p class="article-meta">'+esc(levels[e.level-1])+' · '+esc(e.difficulty)+' · '+esc(e.time_to_learn)+'</p>'+
+ (readable?(e.status==='draft'?'<aside class="notice"><strong>Draft preview</strong><span>Not independently reviewed. For editorial use only.</span></aside>':'')+'<div class="prose">'+marked.parse(e.content)+'</div>':'<aside class="notice"><strong>Instructions withheld</strong><span>This entry is awaiting qualified review. Its source file is preserved for editors; it is not available as an instructional guide in this build.</span></aside>')+
+ '<section class="prose references"><h2>Source references</h2><p>External links may be unavailable offline. '+(e.status==='approved'?'Review recorded '+esc(e.reviewed_on)+'.':'Sources listed by the author; not independently verified.')+'</p><ul>'+references+'</ul>'+(related?'<h2>Prerequisites</h2><ul>'+related+'</ul>':'')+'</section></article>'});
 }
-
-function generateStyles() {
-  return `
-:root {
-  --bg: #faf9f6;
-  --text: #1a1a1a;
-  --text-muted: #666;
-  --accent: #2d5016;
-  --accent-light: #e8f0e0;
-  --border: #ddd;
-  --font: 'Georgia', 'Times New Roman', serif;
-  --font-mono: 'Courier New', monospace;
-  --max-width: 720px;
+const field=(name,label,unit,value,min=0)=>'<label>'+label+' <small>'+unit+'</small><input name="'+name+'" type="number" min="'+min+'" step="any" value="'+value+'" required></label>';
+const tool=(id,title,description,fields,formula)=>'<section class="calc"><h2>'+title+'</h2><p>'+description+'</p><form data-calculator="'+id+'">'+fields+'<button class="secondary" type="submit">Calculate</button><output aria-live="polite">Enter values to calculate.</output></form><small class="formula">'+formula+'</small></section>';
+function toolsPage(mode){
+ return frame({title:'Calculators',section:'tools',mode,body:'<div class="page-head"><p class="eyebrow">PLANNING TOOLS</p><h1>Calculators</h1><p>Arithmetic estimates for supplies and energy. These tools do not size electrical equipment or prescribe consumption.</p></div><noscript><p>Calculators require the bundled local JavaScript. The formulas below can be used manually.</p></noscript><div class="calc-grid">'+
+ tool('energy','Daily energy demand','Estimate energy for one type of device.',field('watts','Rated power','W',10)+field('hours','Hours per day','h',4)+field('count','Number of devices','',1,1),'Formula: watts × hours × devices = watt-hours/day.')+
+ tool('runtime','Stored energy duration','Ideal arithmetic only, not a battery discharge recommendation. Enter known usable energy.',field('energy','Usable energy','Wh',100)+field('watts','Steady load','W',10,0.000001),'Formula: usable watt-hours ÷ watts = hours. Real duration may be shorter.')+
+ tool('water','Supply inventory duration','Estimate how long a stored supply lasts at your own planned total usage rate.',field('stock','Stored volume','L',40)+field('daily','Total planned daily use','L/day',8,0.000001),'Formula: stored liters ÷ liters/day = days. This does not establish safe water intake or adequacy.')+
+ tool('volume','Rectangular container volume','Calculate theoretical internal capacity.',field('length','Internal length','cm',40)+field('width','Internal width','cm',30)+field('height','Internal height','cm',20),'Formula: length × width × height ÷ 1,000 = liters. Actual usable capacity may differ.')+
+ tool('area','Area and material estimate','Estimate surface coverage from a known coverage rate.',field('length','Length','m',5)+field('width','Width','m',4)+field('coverage','Coverage per unit','m²/unit',2,0.000001),'Formula: length × width ÷ coverage; units rounded up. Does not include waste or structural requirements.')+'</div>'});
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1a1a1a;
-    --text: #e8e8e8;
-    --text-muted: #999;
-    --accent: #8fbc5a;
-    --accent-light: #2a3a1e;
-    --border: #333;
-  }
-}
-
-* { margin: 0; padding: 0; box-sizing: border-box; }
-
-body {
-  font-family: var(--font);
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.7;
-  padding: 2rem;
-  max-width: var(--max-width);
-  margin: 0 auto;
-}
-
-h1, h2, h3, h4 { line-height: 1.3; margin: 1.5em 0 0.5em; }
-h1 { font-size: 2rem; }
-h2 { font-size: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
-h3 { font-size: 1.2rem; }
-
-p { margin: 0.8em 0; }
-
-a { color: var(--accent); text-decoration: underline; }
-a:hover { text-decoration: none; }
-
-ul, ol { margin: 0.8em 0; padding-left: 1.5em; }
-li { margin: 0.3em 0; }
-
-code {
-  font-family: var(--font-mono);
-  background: var(--accent-light);
-  padding: 0.15em 0.4em;
-  border-radius: 3px;
-  font-size: 0.9em;
-}
-
-pre {
-  background: var(--accent-light);
-  padding: 1em;
-  border-radius: 4px;
-  overflow-x: auto;
-  margin: 1em 0;
-}
-pre code { background: none; padding: 0; }
-
-blockquote {
-  border-left: 3px solid var(--accent);
-  padding-left: 1em;
-  color: var(--text-muted);
-  margin: 1em 0;
-}
-
-table { border-collapse: collapse; width: 100%; margin: 1em 0; }
-th, td { border: 1px solid var(--border); padding: 0.5em 0.8em; text-align: left; }
-th { background: var(--accent-light); }
-
-img, svg { max-width: 100%; height: auto; }
-
-.header {
-  text-align: center;
-  padding: 2rem 0;
-  border-bottom: 2px solid var(--accent);
-  margin-bottom: 2rem;
-}
-
-.header h1 { margin: 0; }
-.header p { color: var(--text-muted); margin: 0.5em 0 0; }
-
-.nav { margin: 1rem 0; }
-.nav a { margin-right: 1em; font-size: 0.9rem; }
-
-.entry-meta {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-  color: var(--text-muted);
-  font-size: 0.85rem;
-  margin: 0.5rem 0 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.entry-meta span {
-  background: var(--accent-light);
-  padding: 0.2em 0.6em;
-  border-radius: 3px;
-}
-
-.tier-block {
-  padding: 1.5em;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  margin: 1em 0;
-}
-.tier-block h2 { border: none; margin-top: 0; padding: 0; }
-.tier-block h2 a { text-decoration: none; }
-.tier-desc { color: var(--text-muted); margin: 0.3em 0; }
-.tier-count { font-size: 0.85em; color: var(--text-muted); }
-
-.meta {
-  color: var(--text-muted);
-  font-size: 0.85em;
-  margin-left: 0.5em;
-}
-
-.footer {
-  margin-top: 3rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border);
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  text-align: center;
-}
-
-@media print {
-  body { padding: 0; max-width: none; color: #000; background: #fff; }
-  a { color: #000; text-decoration: none; }
-  a::after { content: " (" attr(href) ")"; font-size: 0.8em; }
-  .nav, .header { page-break-after: always; }
-  h2, h3 { page-break-after: avoid; }
-  pre { white-space: pre-wrap; }
-}
-
-@media (max-width: 600px) {
-  body { padding: 1rem; }
-  h1 { font-size: 1.5rem; }
-  .entry-meta { flex-direction: column; gap: 0.5rem; }
-}
-`.trim();
+function helpPage(mode){return frame({title:'About',section:'help',mode,body:'<div class="page-head"><p class="eyebrow">ABOUT THE PROJECT</p><h1>Built for offline use.</h1><p>Project Ember preserves practical knowledge in portable, readable formats.</p></div><div class="article prose"><h2>Using this edition</h2><ol><li>Keep the complete output folder together, including the assets and guides directories.</li><li>Open index.html in a browser. No server, sign-in or connection is required.</li><li>Use the catalog filters or calculators. If scripts are disabled, the catalog and released guide text are still readable.</li><li>Print guide pages from the browser if you need paper copies.</li></ol><h2>Review status</h2><p>Reviewed means the repository records a named reviewer, sources and a review date; it is not a guarantee. Review pending means draft. Withheld means instructions are quarantined for further review. External references are links only and are not bundled.</p><h2>Attribution</h2><p>Adapted from The Last Library by DecayLab and contributors under CC BY-SA 4.0. Project Ember has changed the software, interface, metadata and editorial workflow.</p></div>'});}
+export async function build({output='./dist',tiers=[1,2,3,4,5],format='html',lang='en',minimal=false,mode='development'}={}){
+ if(format!=='html'||lang!=='en'||minimal) throw Error('Only standard English HTML builds are implemented. PDF, translations and minimal builds are not supported.');
+ if(!['development','release'].includes(mode)) throw Error('Mode must be development or release');
+ if(!tiers.length || tiers.some(t=>!Number.isInteger(t)||t<1||t>5)) throw Error('Tiers must be 1–5');
+ const entries=visibleEntries((await readCatalog(ROOT)).filter(e=>tiers.includes(e.tier)),mode);
+ const dir=path.resolve(output);
+ if(dir===ROOT||ROOT.startsWith(dir+path.sep)||[path.join(ROOT,'library'),path.join(ROOT,'cli'),path.join(ROOT,'templates'),path.join(ROOT,'docs')].some(p=>dir===p||dir.startsWith(p+path.sep))) throw Error('Choose a separate output directory');
+ // Only replace an output directory if this builder created it, preventing accidental removal.
+ try {const s=await fs.lstat(dir);if(s.isSymbolicLink()||!s.isDirectory()) throw Error('Output must be a normal directory');await fs.access(path.join(dir,MARKER));}
+ catch(error){if(error.code==='ENOENT'){try{await fs.lstat(dir);throw Error('Output exists without Project Ember marker; use a new directory');}catch(e){if(e.code!=='ENOENT')throw e;}}else throw error;}
+ await fs.mkdir(path.dirname(dir),{recursive:true});
+ const temp=await fs.mkdtemp(path.join(path.dirname(dir),'.ember-build-'));
+ try{
+ await fs.mkdir(path.join(temp,'guides'));
+ await fs.cp(ASSETS,path.join(temp,'assets'),{recursive:true});
+ await fs.copyFile(path.join(ROOT,'LICENSE'),path.join(temp,'LICENSE.txt'));
+ await fs.writeFile(path.join(temp,MARKER),'Project Ember generated output\n');
+ for(const e of entries) await fs.writeFile(path.join(temp,e.href),articlePage(e,mode));
+ for(const [p,html] of [['index.html',catalogPage(entries,mode)],['tools.html',toolsPage(mode)],['about.html',helpPage(mode)]]) await fs.writeFile(path.join(temp,p),html);
+ await fs.writeFile(path.join(temp,'manifest.json'),JSON.stringify({name:'Project Ember',version:'0.1.0-alpha.1',mode,entries:entries.map(({id,title,department,level,status,risk,href,revision,reviewed_on})=>({id,title,department,level,status,risk,href,revision,reviewed_on}))},null,2)+'\n');
+ await fs.rm(dir,{recursive:true,force:true});await fs.rename(temp,dir);
+ }catch(e){await fs.rm(temp,{recursive:true,force:true});throw e;}
+ console.log('Project Ember: '+entries.length+' entries, '+entries.filter(e=>canRead(e,mode)).length+' readable, '+mode+' build at '+dir);
+ return {entries:entries.length,output:dir};
 }

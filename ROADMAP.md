@@ -8,20 +8,25 @@ Targets, not completed functionality. Do not advertise an emergency-ready editio
 - [x] Inventory source and perform baseline build, lint, and link checks.
 - [x] Record audit, proposed architecture and editorial risks.
 - [x] Establish a dedicated foundation branch.
-- [ ] Correct broken internal navigation and verify relative links in all build modes.
-- [ ] Fix npm lint script and require an explicit nonzero entry count.
-- [ ] Reject unsupported PDF/minimal/language builds or implement and test each.
-- [ ] Establish content metadata and schema validation, draft labels and release filtering.
-- [ ] Add automated build, offline asset, link, and accessibility tests.
+- [x] Correct broken internal navigation and verify relative links in all build modes.
+- [x] Fix npm lint script and require an explicit nonzero entry count.
+- [x] Reject unsupported PDF/minimal/language builds or implement and test each.
+- [x] Establish content metadata and schema validation, draft labels and release filtering.
+- [x] Add automated build, release filtering, link and asset-reference tests.
+- [ ] Expand automated accessibility tests.
 
 ## Alpha 0.1 — Useful offline prototype
 
-- [ ] Build responsive catalog, chapter navigation, search and emergency index.
-- [ ] Preserve no-script static browsing; use only bundled local assets for enhancements.
-- [ ] Add 12-department taxonomy and 6-level progression without breaking existing links.
+- [x] Build responsive catalog, article navigation and offline search.
+- [ ] Add a reviewed emergency index.
+- [x] Preserve no-script static browsing; use only bundled local assets for enhancements.
+- [x] Add 12-department taxonomy and 6-level progression; retain inherited source paths.
+- [ ] Provide legacy HTML route compatibility if needed.
 - [ ] Create 25 source-backed draft guides; track reviewer, source evidence, last review, and revision separately.
-- [ ] Review or quarantine all six inherited drafts before any public field edition.
-- [ ] Add five scoped calculators, with units, assumptions and validation; review safety-critical calculations.
+- [x] Withhold all six inherited safety-sensitive draft bodies in development output; quarantine the plant-identification draft.
+- [ ] Complete qualified review of inherited guides before any field edition.
+- [x] Add five scoped arithmetic calculators with units, assumptions and validation.
+- [ ] Validate any future safety-critical calculations with subject experts.
 - [ ] Build a downloadable offline package; verify from a clean offline browser.
 - [ ] Verify readable print layouts and accessible diagrams.
 

@@ -4,11 +4,11 @@
 
 Project Ember (working title) is an offline-first knowledge library. Its goal is to help people learn essential skills, understand the science behind them, and access reliable references when connectivity and infrastructure are limited.
 
-## Status: development / not a field-ready release
+## Status: Alpha 0.1 development preview
 
-The current repository is an early fork of The Last Library. It contains six inherited, unreviewed draft guides and a working HTML build tool. Do not rely on the inherited guides for emergency, medical, food safety, electrical, or other safety-critical decisions. A successful software build is not evidence of instructional accuracy.
+The static reader now includes a 12-department catalog, six capability levels, local search and filters, five planning calculators and a printable guide reader. It includes seven catalog records, of which one low-risk draft is readable for editorial demonstration. The six inherited safety-sensitive guides remain unreviewed and their instructions are withheld. No guide has been approved for release. Do not use this edition as an emergency reference.
 
-See the [baseline audit](docs/BASELINE_AUDIT.md) and [roadmap](ROADMAP.md).
+See the [baseline audit](docs/BASELINE_AUDIT.md), [Alpha implementation notes](docs/ALPHA_0_1.md) and [roadmap](ROADMAP.md).
 
 ## Design principles
 
@@ -35,11 +35,18 @@ Run from the repository root:
 
 ```sh
 npm ci --prefix cli
-node cli/bin/last-library.js lint --dir ./library
-node cli/bin/last-library.js build --output ./dist
+npm test --prefix cli
+npm run lint --prefix cli
+node cli/bin/last-library.js build --output ./dist --mode development
 ```
 
-Open `dist/index.html` locally to inspect the development output. The baseline build currently includes unreviewed drafts and known navigation defects, not a production library. The preexisting CLI name is retained for compatibility. The generated output does not implement all advertised CLI options; see the audit.
+Open `dist/index.html` directly in a browser. Keep the output directory together when copying to USB. The developer build lists drafts but withholds safety-sensitive and quarantined instructions. A reviewed-only build excludes all drafts:
+
+```sh
+node cli/bin/last-library.js build --output ./release --mode release
+```
+
+Use a new output directory or a previous Project Ember build folder. Only English HTML is supported; PDF, translations and minimal mode fail explicitly. The preexisting CLI name is retained for compatibility. The current release build contains no approved instructional guides.
 
 ## Repository layout
 
@@ -49,7 +56,7 @@ Open `dist/index.html` locally to inspect the development output. The baseline b
 - `docs/` — architecture, audit and future standards.
 - `dist/` — generated site (not committed).
 
-Future work includes a local search index, improved interface, calculators, development/release build separation, illustrations, and standalone export bundles.
+The portable HTML reader is built from the catalog and local CSS/JS under `cli/assets/`; the original templates remain as upstream historical source and are not used by this reader. Future work includes reviewed content, illustrated learning paths, region-specific references and release packaging.
 
 ## Attribution and license
 

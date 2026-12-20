@@ -8,17 +8,18 @@ const program = new Command();
 
 program
   .name('last-library')
-  .description('Build tool for The Last Library')
-  .version('0.1.0');
+  .description('Build tool for Project Ember')
+  .version('0.1.0-alpha.1');
 
 program
   .command('build')
-  .description('Build the library as a static site or PDF')
+  .description('Build the library as portable HTML')
   .option('-o, --output <dir>', 'Output directory', './dist')
   .option('-t, --tiers <tiers>', 'Comma-separated tier numbers (e.g., 1,2)', '1,2,3,4,5')
   .option('-f, --format <format>', 'Output format: html or pdf', 'html')
   .option('-l, --lang <lang>', 'Language code (e.g., es, fr)', 'en')
   .option('-m, --minimal', 'Minimal build (compressed, no illustrations)', false)
+  .option('--mode <mode>', 'development or release', 'development')
   .action(async (options) => {
     const tiers = options.tiers.split(',').map(Number);
     await build({
@@ -27,6 +28,7 @@ program
       format: options.format,
       lang: options.lang,
       minimal: options.minimal,
+      mode: options.mode,
     });
   });
 
@@ -38,4 +40,4 @@ program
     await lint(options.dir);
   });
 
-program.parse();
+program.parseAsync().catch(error => { console.error(error.message); process.exitCode = 1; });

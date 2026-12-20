@@ -5,6 +5,8 @@ category: survival/water
 difficulty: beginner
 requires: []
 time_to_learn: 30 minutes
+status: draft
+risk: critical
 reviewed_by: []
 sources:
   - "WHO Guidelines for Drinking-water Quality, 4th Edition"
